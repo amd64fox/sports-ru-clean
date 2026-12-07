@@ -858,7 +858,7 @@ test('full userscript handles initial and dynamic DOM without self-scan loops', 
     const initialRoot = await getRootAttributes(page);
 
     assert.deepEqual(JSON.parse(initialRoot.errors), []);
-    assert.equal(initialRoot.styleBytes, 135400);
+    assert.equal(initialRoot.styleBytes, 135800);
     assert.equal(initialRoot.initialArticleDisplay, 'block');
     assert.equal(initialRoot.initialPromoDisplay, 'none');
     assert.equal(initialRoot.initialAdDisplay, 'none');
@@ -1050,6 +1050,61 @@ test('full userscript handles initial and dynamic DOM without self-scan loops', 
     assert.equal(await page.locator('[data-sru-settings-action="reset"]').textContent(), 'Сбросить настройки');
     assert.deepEqual(JSON.parse((await getRootAttributes(page)).errors), []);
     await page.close();
+});
+
+test('homepage branding releases the gutters and reserves only the header height', {
+    skip: playwrightLoadError ? `Playwright unavailable: ${playwrightLoadError.message}` : false
+}, async () => {
+    for (const theme of ['light', 'dark']) {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        await page.goto(`${origin}/tests/browser-fixture.html?seed=1&theme=${theme}`);
+        const initial = await page.evaluate(() => {
+            document.body.classList.add('branding_dfp');
+            document.body.style.backgroundImage = 'linear-gradient(orange, red)';
+            const layout = document.createElement('div');
+            layout.style.paddingTop = '306px';
+            layout.innerHTML = `
+                <div class="page-layout" style="position:relative;z-index:2;width:60%;margin:auto">
+                    <a href="#match">Матчи</a>
+                </div>`;
+            const overlay = document.createElement('div');
+            overlay.className = 'branding_dfp__sitewrap branding-ad-link';
+            overlay.attachShadow({ mode: 'closed' }).innerHTML = `<style>:host {
+                display:block!important; position:fixed!important; inset:0!important;
+                width:100%!important; height:100%!important; cursor:pointer!important; z-index:0!important
+            }</style>`;
+            layout.append(overlay);
+            document.body.prepend(layout);
+            const link = layout.querySelector('a');
+            window.__readBranding = () => {
+                const rect = link.getBoundingClientRect();
+                return {
+                    padding: getComputedStyle(layout).paddingTop,
+                    background: getComputedStyle(document.body).backgroundImage !== 'none',
+                    adHits: [20, innerWidth - 20].map((x) => document.elementFromPoint(x, 100) === overlay),
+                    matchHit: document.elementFromPoint(rect.x + 2, rect.y + 2) === link
+                };
+            };
+            return window.__readBranding();
+        });
+        const blocked = { padding: '56px', background: false, adHits: [false, false], matchHit: true };
+        assert.deepEqual(initial, blocked, theme);
+        const overlay = page.locator('.branding_dfp__sitewrap');
+        await page.waitForSelector('.branding_dfp__sitewrap[aria-hidden="true"]', { state: 'attached' });
+
+        for (const enabled of [false, true]) {
+            await page.locator('.sru-clean-dark-settings-toggle').evaluate(button => button.click());
+            await page.click('[data-sru-settings-action="toggle-ad-blocking"]');
+            await page.keyboard.press('Escape');
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const current = await page.evaluate(() => window.__readBranding());
+            assert.deepEqual(current, enabled ? blocked : {
+                padding: '306px', background: true, adHits: [true, true], matchHit: true
+            }, theme);
+            assert.equal(await overlay.getAttribute('aria-hidden'), enabled ? 'true' : null);
+        }
+        await page.close();
+    }
 });
 
 test('ad-only legacy sidebar centers before the first frame while useful mounts stay visible', {

@@ -118,7 +118,7 @@ function createCoreApi() {
 }
 
 test('metadata and persisted state key remain backward compatible', () => {
-    assert.match(source, /\/\/ @version\s+1\.3\.34/);
+    assert.match(source, /\/\/ @version\s+1\.3\.35/);
     assert.match(source, /const STORAGE_KEY = 'sports-ru-clean-dark-state-v1';/);
     assert.match(source, /version:\s*2/);
     assert.match(source, /^\/\/ @match\s+https:\/\/video\.sports\.ru\/embed\/\*$/m);
@@ -482,7 +482,7 @@ test('ad wrapper selectors stay a strict subset of all ad selectors', () => {
     const all = new Set(extractSelectorArray('AD_NODE_SELECTOR'));
     const wrappers = extractSelectorArray('KNOWN_AD_WRAPPER_SELECTOR');
 
-    assert.equal(all.size, 67);
+    assert.equal(all.size, 68);
     assert.equal(new Set(wrappers).size, 33);
     assert.ok(wrappers.every((selector) => all.has(selector)));
 });
@@ -647,6 +647,6 @@ test('generated CSS is byte-for-byte identical to the audited baseline', () => {
     const css = buildStyles();
     const hash = crypto.createHash('sha256').update(css).digest('hex');
 
-    assert.equal(css.length, 135400);
-    assert.equal(hash, '2967c88a00e34d44060d3aa5d643c5da550e7b3ee3d38305e0b5d464d284377f');
+    assert.equal(css.length, 135800);
+    assert.equal(hash, 'dd879acf17f9b07d6027011b3f89fc7e07ccb0a867f383ccd3d757a3aab583bb');
 });

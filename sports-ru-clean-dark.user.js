@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sports.ru Clean
 // @namespace    https://www.sports.ru/
-// @version      1.3.34
+// @version      1.3.35
 // @description  Cleaner interface for Sports.ru
 // @author       amd64fox
 // @updateURL    https://raw.githubusercontent.com/amd64fox/sports-ru-clean/main/sports-ru-clean-dark.user.js
@@ -89,6 +89,7 @@
         '.right-banner-element',
         '.layout__branding',
         '.layout-branding',
+        '.branding_dfp__sitewrap',
         '.news-ad-inreads',
         '.comment-ads',
         '.post-content__write-post',
@@ -1510,6 +1511,10 @@
                 background-image: none !important;
             }
 
+            html[${AD_FILTER_ATTRIBUTE}="true"] body > div:has(> .branding_dfp__sitewrap) {
+                padding-top: 56px !important;
+            }
+
             html[${AD_FILTER_ATTRIBUTE}="true"] .pageLayout .layout-columns[${EMPTY_SIDEBAR_ATTRIBUTE}="true"] {
                 justify-content: center !important;
             }
@@ -1564,8 +1569,13 @@
                 --ui-kit-link-color-default-text: var(--sru-text);
             }
 
+            html[${THEME_ATTRIBUTE}="dark"] body.branding_dfp {
+                background-color: var(--sru-bg) !important;
+                color: var(--sru-text) !important;
+            }
+
             html[${THEME_ATTRIBUTE}="dark"],
-            html[${THEME_ATTRIBUTE}="dark"] body,
+            html[${THEME_ATTRIBUTE}="dark"] body:not(.branding_dfp),
             html[${THEME_ATTRIBUTE}="dark"] #branding-layout,
             html[${THEME_ATTRIBUTE}="dark"] .post-root,
             html[${THEME_ATTRIBUTE}="dark"] .news-root,
